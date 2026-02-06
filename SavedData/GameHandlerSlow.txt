@@ -1,0 +1,94 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class GameHandler : MonoBehaviour
+{
+
+    public Button dealBtn;
+    public Button hitBtn;
+    public Button standBtn;
+    public Button doubleBtn;
+    public Button splitBtn;
+    public Button surrenderBtn;
+    public Button reshuffledBtn;
+    public Image topCard;
+    public Image bottomLeftCard;
+    public Image bottomRightCard;
+    public GameObject cardPrefab;
+    public GameObject canvas;
+
+    public int numDecks;
+    public float deckPen;
+    Deck deck;
+    ArrayList CardImgs = new ArrayList();
+    int total = 0;
+
+    void Start() {
+        deck = new Deck(numDecks);
+        //topCard.sprite = Resources.Load<Sprite>("Cards/" + deck.randomCard());
+        //bottomLeftCard.sprite = Resources.Load<Sprite>("Cards/" + deck.randomCard());
+        //bottomRightCard.sprite = Resources.Load<Sprite>("Cards/" + deck.randomCard());
+
+        dealBtn.onClick.AddListener(dealBtnClicked);
+        reshuffledBtn.onClick.AddListener(reshuffledBtnClicked);
+        hitBtn.onClick.AddListener(() => actionBtnClicked('H'));
+        doubleBtn.onClick.AddListener(() => actionBtnClicked('D'));
+        standBtn.onClick.AddListener(() => actionBtnClicked('S'));
+        surrenderBtn.onClick.AddListener(() => actionBtnClicked('R'));
+        splitBtn.onClick.AddListener(() => actionBtnClicked('Y'));
+
+        hitBtn.onClick.AddListener(hitBtnClicked);
+        CardImgs.Add(bottomLeftCard); CardImgs.Add(bottomRightCard);
+    }
+
+    string drawCard(){
+        if (deck.cards.Count <= (int)((1f-deckPen)*numDecks*52)){
+            reshuffledBtn.gameObject.SetActive(true);
+            deck = new Deck(numDecks);
+        }
+        return deck.randomCard();
+    }
+
+    void dealBtnClicked(){
+        if (CardImgs.Count >= 3){
+            for (int i=2; i<CardImgs.Count; i++){
+                Destroy(((Image)CardImgs[i]).gameObject);
+            }
+        }
+        CardImgs = new ArrayList();
+        string dealer = drawCard();
+        string left = drawCard();
+        string right = drawCard();
+        topCard.sprite = Resources.Load<Sprite>("Cards/" + dealer);
+        bottomLeftCard.sprite = Resources.Load<Sprite>("Cards/" + left);
+        bottomRightCard.sprite = Resources.Load<Sprite>("Cards/" + right);
+        CardImgs.Add(bottomLeftCard); CardImgs.Add(bottomRightCard);
+
+        total = deck.getValue(left) + deck.getValue(right);
+        int dealerTotal = deck.getValue(dealer);
+    }
+
+    void actionBtnClicked(char btn){
+        return;
+    }
+
+    void reshuffledBtnClicked(){
+        reshuffledBtn.gameObject.SetActive(false);
+    }
+    
+    void hitBtnClicked(){
+        // gameobject display
+        GameObject newCard = Instantiate(cardPrefab, canvas.transform);
+        string rndCard = drawCard();
+        (newCard.GetComponent(typeof(Image)) as Image).sprite = Resources.Load<Sprite>("Cards/" + rndCard);
+        RectTransform trans = newCard.GetComponent(typeof(RectTransform)) as RectTransform;
+        trans.anchoredPosition = ((Image)CardImgs[CardImgs.Count-1]).rectTransform.anchoredPosition + new Vector2(100,0);
+        CardImgs.Add(newCard.GetComponent(typeof(Image)) as Image);
+
+        // increase total
+        total += deck.getValue(rndCard);
+        Debug.Log(total);
+    }
+}
